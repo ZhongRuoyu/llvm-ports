@@ -77,9 +77,9 @@ jobs:
       ARCH: ${{ matrix.arch }}
     steps:
       - name: Free up disk space
-        run: |
-          sudo rm -rf \
-            /usr/local/lib/android
+        id: free-up-disk-space
+        run: sudo rm -rf /usr/local/lib/android
+        background: true
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,6 +149,8 @@ jobs:
         with:
           name: digest-${{ env.BUILD_CONFIG }}-${{ env.ARCH }}
           path: ${{ runner.temp }}/digests/*
+      - name: Finish disk space cleanup
+        cancel: free-up-disk-space
 
   merge:
     name: Merge
