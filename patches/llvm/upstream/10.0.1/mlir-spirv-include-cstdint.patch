@@ -1,0 +1,22 @@
+From 101109fc5460d5bb9bb597c6ec77f998093a6687 Mon Sep 17 00:00:00 2001
+From: Nikita Popov <npopov@redhat.com>
+Date: Fri, 17 Jan 2025 11:40:34 +0100
+Subject: [PATCH] [MLIR] Add missing include (NFC)
+
+Needed for libstdc++ 15 compatibility.
+---
+ mlir/include/mlir/Target/SPIRV/Deserialization.h | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/mlir/include/mlir/Target/SPIRV/Deserialization.h b/mlir/include/mlir/Target/SPIRV/Deserialization.h
+index e39258beeaac86d8e6df3f323688e657bd240be5..a346a7fd1e5f7bff7a7b67d32b06b1429ebd747c 100644
+--- a/mlir/include/mlir/Target/SPIRV/Deserialization.h
++++ b/mlir/include/mlir/Target/SPIRV/Deserialization.h
+@@ -15,6 +15,7 @@
+ 
+ #include "mlir/IR/OwningOpRef.h"
+ #include "mlir/Support/LLVM.h"
++#include <cstdint>
+ 
+ namespace mlir {
+ class MLIRContext;

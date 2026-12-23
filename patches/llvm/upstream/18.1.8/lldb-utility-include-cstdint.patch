@@ -1,0 +1,22 @@
+From bb59f04e7e75dcbe39f1bf952304a157f0035314 Mon Sep 17 00:00:00 2001
+From: Sam James <sam@gentoo.org>
+Date: Tue, 6 Aug 2024 09:58:36 +0100
+Subject: [PATCH] [LLDB] Add `<cstdint>` to AddressableBits (#102110)
+
+---
+ lldb/include/lldb/Utility/AddressableBits.h | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/lldb/include/lldb/Utility/AddressableBits.h b/lldb/include/lldb/Utility/AddressableBits.h
+index 0d27c3561ec2728d525c2aa530e207a64099a7eb..8c7a1ec5f52c0ad4fc63866970863f7966a5c31c 100644
+--- a/lldb/include/lldb/Utility/AddressableBits.h
++++ b/lldb/include/lldb/Utility/AddressableBits.h
+@@ -12,6 +12,8 @@
+ #include "lldb/lldb-forward.h"
+ #include "lldb/lldb-public.h"
+ 
++#include <cstdint>
++
+ namespace lldb_private {
+ 
+ /// \class AddressableBits AddressableBits.h "lldb/Core/AddressableBits.h"

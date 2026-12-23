@@ -1,0 +1,28 @@
+From 7f71fa909a10be182b82b9dfaf0fade6eb84796c Mon Sep 17 00:00:00 2001
+From: Thomas Preud'homme <thomas.preudhomme@arm.com>
+Date: Thu, 22 Feb 2024 21:01:05 +0000
+Subject: [PATCH] Extend GCC workaround to GCC < 8.4 for llvm::iterator_range
+ ctor (#82643)
+
+GCC SFINAE error with decltype was fixed in commit
+ac5e28911abdfb8d9bf6bea980223e199bbcf28d which made it into GCC 8.4.
+Therefore adjust GCC version test accordingly.
+---
+ llvm/include/llvm/ADT/iterator_range.h | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/llvm/include/llvm/ADT/iterator_range.h b/llvm/include/llvm/ADT/iterator_range.h
+index 2dc227935984b14e9a20b6b9875fd56e0e27f757..7d288ea4506ba5716fb64236f0bc529eaebaeb1f 100644
+--- a/llvm/include/llvm/ADT/iterator_range.h
++++ b/llvm/include/llvm/ADT/iterator_range.h
+@@ -43,8 +43,8 @@ class iterator_range {
+   IteratorT begin_iterator, end_iterator;
+ 
+ public:
+-#if __GNUC__ == 7
+-  // Be careful no to break gcc-7 on the mlir target.
++#if __GNUC__ == 7 || (__GNUC__ == 8 && __GNUC_MINOR__ < 4)
++  // Be careful no to break gcc-7 and gcc-8 < 8.4 on the mlir target.
+   // See https://github.com/llvm/llvm-project/issues/63843
+   template <typename Container>
+ #else

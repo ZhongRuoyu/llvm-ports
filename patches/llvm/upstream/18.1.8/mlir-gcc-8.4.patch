@@ -1,0 +1,115 @@
+From a9304edf20756dd63f896a98bad89e9eac54aebd Mon Sep 17 00:00:00 2001
+From: Thomas Preud'homme <thomas.preudhomme@arm.com>
+Date: Tue, 5 Mar 2024 19:32:27 +0000
+Subject: [PATCH] Fix remaining build failures with GCC 8.3 (#83266)
+
+When compiling for GCC 8.x (< 8.4), SFINAE is disabled for
+iterator_range constructor causing ambiguous resolution to construct an
+OperandRange from a MutableOperatorRange, even in the presence of a
+static_cast<OperatorRange>. This adds an explicit conversion method to
+lift the ambiguity.
+
+Tested with a full MLIR build with GCC 8.3.
+---
+ mlir/include/mlir/IR/ValueRange.h                          | 3 +++
+ .../Transforms/OwnershipBasedBufferDeallocation.cpp        | 4 ++--
+ .../Transforms/BufferDeallocationOpInterfaceImpl.cpp       | 2 +-
+ mlir/lib/Dialect/Linalg/Transforms/Fusion.cpp              | 2 +-
+ mlir/lib/IR/OperationSupport.cpp                           | 7 ++++++-
+ mlir/lib/Transforms/Utils/CFGToSCF.cpp                     | 3 +--
+ 6 files changed, 14 insertions(+), 7 deletions(-)
+
+diff --git a/mlir/include/mlir/IR/ValueRange.h b/mlir/include/mlir/IR/ValueRange.h
+index 51262e2d78716ec703dc144aca6385993f86ffc1..4b421c08d8418ec0907f3e3231f822198e8b7086 100644
+--- a/mlir/include/mlir/IR/ValueRange.h
++++ b/mlir/include/mlir/IR/ValueRange.h
+@@ -155,6 +155,9 @@ class MutableOperandRange {
+   /// Returns if the current range is empty.
+   bool empty() const { return size() == 0; }
+ 
++  /// Explicit conversion to an OperandRange.
++  OperandRange getAsOperandRange() const;
++
+   /// Allow implicit conversion to an OperandRange.
+   operator OperandRange() const;
+ 
+diff --git a/mlir/lib/Dialect/Bufferization/Transforms/OwnershipBasedBufferDeallocation.cpp b/mlir/lib/Dialect/Bufferization/Transforms/OwnershipBasedBufferDeallocation.cpp
+index 0a7494c86d86fca0b1fd540694f52d70b965ec83..c9fd110d48d9a937eb72e3e61b8870db1c9e3081 100644
+--- a/mlir/lib/Dialect/Bufferization/Transforms/OwnershipBasedBufferDeallocation.cpp
++++ b/mlir/lib/Dialect/Bufferization/Transforms/OwnershipBasedBufferDeallocation.cpp
+@@ -956,13 +956,13 @@ BufferDeallocation::handleInterface(RegionBranchTerminatorOpInterface op) {
+ 
+   SmallVector<Value> updatedOwnerships;
+   auto result = deallocation_impl::insertDeallocOpForReturnLike(
+-      state, op, OperandRange(operands), updatedOwnerships);
++      state, op, operands.getAsOperandRange(), updatedOwnerships);
+   if (failed(result) || !*result)
+     return result;
+ 
+   // Add an additional operand for every MemRef for the ownership indicator.
+   if (!funcWithoutDynamicOwnership) {
+-    SmallVector<Value> newOperands{OperandRange(operands)};
++    SmallVector<Value> newOperands{operands.getAsOperandRange()};
+     newOperands.append(updatedOwnerships.begin(), updatedOwnerships.end());
+     operands.assign(newOperands);
+   }
+diff --git a/mlir/lib/Dialect/ControlFlow/Transforms/BufferDeallocationOpInterfaceImpl.cpp b/mlir/lib/Dialect/ControlFlow/Transforms/BufferDeallocationOpInterfaceImpl.cpp
+index 9423af2542690d978f34191d9314d6e797ff173c..0dc357c2298fad59ff8a91b471da42ebb31fc223 100644
+--- a/mlir/lib/Dialect/ControlFlow/Transforms/BufferDeallocationOpInterfaceImpl.cpp
++++ b/mlir/lib/Dialect/ControlFlow/Transforms/BufferDeallocationOpInterfaceImpl.cpp
+@@ -84,7 +84,7 @@ struct CondBranchOpInterface
+             DenseMap<Value, Value> &mapping) -> DeallocOp {
+       SmallVector<Value> toRetain;
+       state.getMemrefsToRetain(condBr->getBlock(), target,
+-                               OperandRange(destOperands), toRetain);
++                               destOperands.getAsOperandRange(), toRetain);
+       SmallVector<Value> adaptedConditions(
+           llvm::map_range(conditions, conditionModifier));
+       auto deallocOp = builder.create<bufferization::DeallocOp>(
+diff --git a/mlir/lib/Dialect/Linalg/Transforms/Fusion.cpp b/mlir/lib/Dialect/Linalg/Transforms/Fusion.cpp
+index a85532b2f755a450b792c493b48af7165e77db43..223d728b0b27d5cef5419a9916f84a48c9cf2080 100644
+--- a/mlir/lib/Dialect/Linalg/Transforms/Fusion.cpp
++++ b/mlir/lib/Dialect/Linalg/Transforms/Fusion.cpp
+@@ -149,7 +149,7 @@ static LinalgOp fuse(OpBuilder &b, LinalgOp producer,
+   SmallVector<Type, 4> resultTypes;
+   resultTypes.reserve(producer->getNumResults());
+   int64_t firstInitOperandIdx =
+-      static_cast<OperandRange>(producerDpsInits).getBeginOperandIndex();
++      producerDpsInits.getAsOperandRange().getBeginOperandIndex();
+   for (int64_t i = 0, e = producer->getNumResults(); i < e; ++i) {
+     resultTypes.push_back(clonedShapes[firstInitOperandIdx + i].getType());
+   }
+diff --git a/mlir/lib/IR/OperationSupport.cpp b/mlir/lib/IR/OperationSupport.cpp
+index a168fe30ba8a4864eea883efcccaca0c1b875823..a72ccb9ca490c61855a5f550a549110b3df3ee15 100644
+--- a/mlir/lib/IR/OperationSupport.cpp
++++ b/mlir/lib/IR/OperationSupport.cpp
+@@ -497,9 +497,14 @@ void MutableOperandRange::clear() {
+   }
+ }
+ 
++/// Explicit conversion to an OperandRange.
++OperandRange MutableOperandRange::getAsOperandRange() const {
++  return owner->getOperands().slice(start, length);
++}
++
+ /// Allow implicit conversion to an OperandRange.
+ MutableOperandRange::operator OperandRange() const {
+-  return owner->getOperands().slice(start, length);
++  return getAsOperandRange();
+ }
+ 
+ MutableOperandRange::operator MutableArrayRef<OpOperand>() const {
+diff --git a/mlir/lib/Transforms/Utils/CFGToSCF.cpp b/mlir/lib/Transforms/Utils/CFGToSCF.cpp
+index f2998b4047e201e8d902caab2374a1f9f96c94f0..eefdf1d4e393afcecadef5f43de9923a2af31348 100644
+--- a/mlir/lib/Transforms/Utils/CFGToSCF.cpp
++++ b/mlir/lib/Transforms/Utils/CFGToSCF.cpp
+@@ -1183,8 +1183,7 @@ static FailureOr<SmallVector<Block *>> transformToStructuredCFBranches(
+     auto builder = OpBuilder::atBlockTerminator(user->getBlock());
+     LogicalResult result = interface.createStructuredBranchRegionTerminatorOp(
+         user->getLoc(), builder, structuredCondOp, user,
+-        static_cast<OperandRange>(
+-            getMutableSuccessorOperands(user->getBlock(), 0)));
++        getMutableSuccessorOperands(user->getBlock(), 0).getAsOperandRange());
+     if (failed(result))
+       return failure();
+     user->erase();
