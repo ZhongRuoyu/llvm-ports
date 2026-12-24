@@ -44,10 +44,7 @@ jobs:
           - resolute
           - noble
           - jammy
-        llvm-configuration:
-          - ""
-          - slim
-    name: Build ${{ matrix.llvm-version }} - ${{ matrix.base-image-tag }}${{ matrix.llvm-configuration && format(' ({0})', matrix.llvm-configuration) || '' }}
+    name: Build ${{ matrix.llvm-version }} - ${{ matrix.base-image-tag }}
     uses: $/.github/workflows/docker-build.yml
     secrets:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -57,5 +54,4 @@ jobs:
     with:
       llvm-version: ${{ matrix.llvm-version }}
       base-image-tag: ${{ matrix.base-image-tag }}
-      llvm-configuration: ${{ matrix.llvm-configuration }}
       push: ${{ github.ref == 'refs/heads/main' }}

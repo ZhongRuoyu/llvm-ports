@@ -13,13 +13,15 @@ They also come with the Debian/Ubuntu release's default
 [GNU Binutils](https://www.gnu.org/software/binutils/) and
 [CMake](https://cmake.org/).
 
-The image tags are in the format of `version[-variant]-codename`, where
-`version` is the LLVM release version, `codename` is the codename of the
-Debian/Ubuntu release, and `variant` is an optional variant identifier (see
-below).
-For example, tag `22.1.8-resolute` refers to the image with LLVM 22.1.8 on
-Ubuntu 26.04 (Resolute Raccoon), and tag `23-slim-trixie` refers to the "slim"
-variant of the image with the latest LLVM 23 release on Debian 13 (Trixie).
+Image tags use the format `version-codename`, where `version` is the LLVM
+release version and `codename` is the Debian or Ubuntu release codename.
+For example, `22-resolute` provides the latest LLVM 22 on Ubuntu 26.04
+(Resolute Raccoon).
+
+All images dynamically link the tools against the LLVM and Clang libraries.
+The `version-slim-codename` tags remain available as compatibility aliases.
+For example, `23-trixie` and `23-slim-trixie` refer to the same image.
+The compatibility aliases may be removed in the future.
 
 The following LLVM releases are available:
 
@@ -55,12 +57,6 @@ All images provide the [LLVM Core](https://llvm.org/) libraries,
 [compiler-rt](https://compiler-rt.llvm.org/),
 [libc++](https://libcxx.llvm.org/), [libc++ ABI](https://libcxxabi.llvm.org/),
 libunwind, and [OpenMP](https://openmp.llvm.org/).
-
-The "slim" variants are available. They provide significantly smaller images
-by having LLVM and Clang libraries dynamically linked. This, however, also
-comes at the cost of a substantial performance penalty. See
-[here](https://llvm.org/docs/BuildingADistribution.html#general-distribution-guidance)
-for more details.
 
 ## License
 

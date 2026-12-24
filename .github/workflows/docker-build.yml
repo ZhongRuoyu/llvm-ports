@@ -7,8 +7,6 @@ on:
         type: string
       base-image-tag:
         type: string
-      llvm-configuration:
-        type: string
       push:
         type: boolean
     secrets:
@@ -29,8 +27,7 @@ env:
   BUILD_CACHE_REPOSITORY: ghcr.io/zhongruoyu/llvm-ports/cache
   LLVM_VERSION: ${{ inputs.llvm-version }}
   BASE_IMAGE_TAG: ${{ inputs.base-image-tag }}
-  LLVM_CONFIGURATION: ${{ inputs.llvm-configuration }}
-  BUILD_CONFIG: ${{ inputs.llvm-version }}${{ case(inputs.llvm-configuration == 'slim', '-slim', '') }}-${{ inputs.base-image-tag }}
+  BUILD_CONFIG: ${{ inputs.llvm-version }}-${{ inputs.base-image-tag }}
 
 jobs:
   build:
@@ -110,7 +107,6 @@ jobs:
             LLVM_VERSION
             BINUTILS_VERSION
             CMAKE_VERSION
-            EXTRA_CMAKE_ARGS=${{ env.LLVM_CONFIGURATION == 'slim' && '-DLLVM_LINK_LLVM_DYLIB=ON' || '' }}
           cache-from: ${{ steps.setup.outputs.cache_from }}
           cache-to: ${{ steps.setup.outputs.cache_to }}
           outputs: ${{ steps.setup.outputs.outputs }}
@@ -167,11 +163,14 @@ jobs:
             ${{ env.GHCR_REPOSITORY }}
           flavor: |
             latest=false
-            suffix=${{ case(inputs.llvm-configuration == 'slim', '-slim', '') }}-${{ env.BASE_IMAGE_TAG }}
+            suffix=-${{ env.BASE_IMAGE_TAG }}
           tags: |
             type=pep440,value=${{ env.LLVM_VERSION }},pattern={{version}}
             type=pep440,value=${{ env.LLVM_VERSION }},pattern={{major}}.{{minor}}
             type=pep440,value=${{ env.LLVM_VERSION }},pattern={{major}}
+            type=pep440,value=${{ env.LLVM_VERSION }},pattern={{version}}-slim
+            type=pep440,value=${{ env.LLVM_VERSION }},pattern={{major}}.{{minor}}-slim
+            type=pep440,value=${{ env.LLVM_VERSION }},pattern={{major}}-slim
         env:
           DOCKER_METADATA_ANNOTATIONS_LEVELS: index
       - name: Create manifest list and push

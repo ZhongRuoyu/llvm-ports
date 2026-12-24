@@ -92,8 +92,6 @@ ENV GPG_KEYS="\
 ARG LLVM_VERSION
 ENV LLVM_VERSION="${LLVM_VERSION}"
 
-ARG EXTRA_CMAKE_ARGS
-
 COPY patches/llvm /usr/src/llvm-project/patches
 RUN set -ex; \
   \
@@ -213,11 +211,12 @@ RUN set -ex; \
   dir="$(mktemp -d)"; \
   cd "$dir"; \
   \
-  cmake \
+  cmake -S /usr/src/llvm-project/llvm -B "$dir" \
     -DCMAKE_BUILD_TYPE=Release \
     -DLLVM_ENABLE_PROJECTS="clang;clang-tools-extra;lld;lldb;mlir;polly" \
     -DLLVM_ENABLE_RUNTIMES="compiler-rt;libcxx;libcxxabi;libunwind;openmp" \
     -DLLVM_BUILD_LLVM_DYLIB=ON \
+    -DLLVM_LINK_LLVM_DYLIB=ON \
     -DLLVM_INCLUDE_BENCHMARKS=OFF \
     -DLLVM_INCLUDE_EXAMPLES=OFF \
     -DLLVM_INCLUDE_TESTS=OFF \
@@ -225,8 +224,6 @@ RUN set -ex; \
     -DLLVM_INCLUDE_UTILS=ON \
     # https://github.com/llvm/llvm-project/issues/55517
     -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON \
-    ${EXTRA_CMAKE_ARGS} \
-    /usr/src/llvm-project/llvm \
   ; \
   cmake --build . -j "$(nproc)"; \
   cmake --install . --strip; \
@@ -236,9 +233,10 @@ RUN set -ex; \
   rm -rf "$dir" /usr/src/llvm-project
 
 RUN set -ex; \
-  if [ -d "/usr/local/lib/$(llvm-config --host-target)/c++" ]; then \
-    echo "/usr/local/lib/$(llvm-config --host-target)/c++" > /etc/ld.so.conf.d/000-libc++.conf; \
+  host_target="$(llvm-config --host-target)"; \
+  if [ -d "/usr/local/lib/$host_target/c++" ]; then \
+    echo "/usr/local/lib/$host_target/c++" > /etc/ld.so.conf.d/000-libc++.conf; \
   else \
-    echo "/usr/local/lib/$(llvm-config --host-target)" > /etc/ld.so.conf.d/000-libc++.conf; \
+    echo "/usr/local/lib/$host_target" > /etc/ld.so.conf.d/000-libc++.conf; \
   fi; \
   ldconfig -v
