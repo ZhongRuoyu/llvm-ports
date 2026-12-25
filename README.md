@@ -3,6 +3,12 @@
 This project ports the [LLVM Project](https://llvm.org/) to recent Debian
 and Ubuntu releases.
 
+If you are building software for distribution across a wide range of Linux
+systems, including legacy ones, consider
+[buildpack-deps](https://github.com/ZhongRuoyu/buildpack-deps).
+It provides modern toolchains and build dependencies on systems with older
+versions of glibc.
+
 ## Images
 
 The ports are available as Docker images at
